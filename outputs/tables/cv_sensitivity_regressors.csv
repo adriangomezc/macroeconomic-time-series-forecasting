@@ -1,0 +1,4 @@
+model,MAE,RMSE,MAPE,MASE,bias,mae_reduction_vs_sarima_pct
+SARIMA,430.756,550.736,6.814,0.965,56.939,0
+"Reg-SARIMA, working days only (sensitivity)",367.554,462.031,5.821,0.823,33.41,14.672
+Regression + SARIMA errors,345.647,436.037,5.504,0.775,-6.147,19.758

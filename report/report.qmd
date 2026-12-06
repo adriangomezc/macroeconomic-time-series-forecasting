@@ -1,0 +1,251 @@
+---
+title: "Forecasting Spanish imports from the EU"
+subtitle: "Data checks, model comparison with rolling-origin cross-validation, and a 12-month forecast"
+author: "Adrián Gómez Conde"
+date: last-modified
+output-file: index.html
+format:
+  html:
+    theme: cosmo
+    toc: true
+    toc-depth: 2
+    embed-resources: true
+    fig-align: center
+    code-fold: true
+execute:
+  echo: false
+  warning: false
+  message: false
+knitr:
+  opts_knit:
+    root.dir: ".."
+---
+
+```{r setup}
+library(readr); library(dplyr); library(knitr)
+tab <- function(name) read_csv(file.path("outputs/tables", paste0(name, ".csv")), show_col_types = FALSE)
+fig <- function(name) file.path("..", "outputs/figures", paste0(name, ".png"))
+# Paths are relative to report/ (where pandoc runs); knitr runs from the project root.
+include_graphics <- function(path) knitr::include_graphics(path, error = FALSE)
+fmt <- function(x, d = 0) formatC(x, format = "f", digits = d, big.mark = ",")
+
+cv   <- tab("cv_accuracy_overall")
+cvh  <- tab("cv_accuracy_by_horizon")
+dm   <- tab("cv_diebold_mariano")
+win  <- tab("cv_win_rate_vs_snaive")
+sens <- tab("cv_sensitivity_differencing")
+test <- tab("test_accuracy")
+coefs <- tab("regarima_coefficients")
+lb   <- tab("regarima_ljung_box")
+spec <- tab("regarima_specification")
+fc   <- tab("final_forecast")
+gap  <- tab("brexit_composition_gap_12m_before")
+anom <- tab("anomaly_2008_size_vs_2007")
+wdl  <- tab("working_days_stl_regression")
+
+best <- "Regression + SARIMA errors"
+max_acf <- tab("regarima_max_abs_acf")$max_abs_acf_lag1_36
+g <- function(df, m, col) df[[col]][df$model == m]
+```
+
+## Summary
+
+**Question.** How well can monthly imports into Spain from the rest of the EU, measured in tonnes, be forecast one year ahead, and which method should be used?
+
+**Answer.**
+
+- A regression on **working days** with **seasonal ARIMA errors** gives the most accurate forecasts. Across `r cv$n_forecasts[1] / 12` monthly forecast origins it has a mean absolute error of **`r fmt(g(cv, best, "MAE"))` kt** (MAPE `r fmt(g(cv, best, "MAPE"), 1)`%). The seasonal naive benchmark has `r fmt(g(cv, "Seasonal naive", "MAE"))` kt (MAPE `r fmt(g(cv, "Seasonal naive", "MAPE"), 1)`%).
+- In the untouched **test year** (Oct 2025 to Sep 2026) the same model has a MAPE of **`r fmt(g(test, best, "MAPE"), 1)`%**. The seasonal naive has `r fmt(g(test, "Seasonal naive", "MAPE"), 1)`%.
+- Its advantage over ETS is consistent across horizons but **not statistically conclusive** (Diebold-Mariano p = `r fmt(dm$p_value[dm$rival == "ETS" & dm$h == 1], 2)` to `r fmt(dm$p_value[dm$rival == "ETS" & dm$h == 12], 2)`). An equal-weight average of the two forecasts performs just as well.
+- Two data problems had to be fixed first. One is a **2008 recording anomaly**: the tonnes jump while the euros do not. The other is a **change in the EU partner aggregate** when the UK left in 2020.
+
+## Data
+
+The series comes from Eurostat Comext, dataset **DS-045409**. It covers Spain, imports of all products, net mass, monthly from January 2000 to September 2026. It was downloaded through the Eurostat API on 6 December 2026. Details are in `data/README.md`.
+
+### Decision 1: use a fixed partner composition
+
+```{r}
+#| fig-cap: "The 'EU at each date' aggregate loses the United Kingdom in February 2020."
+include_graphics(fig("fig02_partner_composition"))
+```
+
+The usual "intra-EU" aggregate includes whichever countries were members at each date. When the United Kingdom left it in February 2020, the series lost about **`r fmt(gap$mean_gap_kt)` kt a month** (`r fmt(gap$mean_gap_pct, 1)`% of the level in the previous 12 months). That was only six weeks before the first COVID-19 lockdown in mid-March 2020, so in monthly data the two breaks fall in consecutive months and would be very hard to separate. All models therefore use the **fixed EU27 (2020)** aggregate.
+
+### Decision 2: treat January-July 2008 as a recording anomaly
+
+```{r}
+#| fig-cap: "Net mass and value of imports, indexed to the 2007 average."
+include_graphics(fig("fig03_anomaly_2008"))
+```
+
+Between January and July 2008 the reported weight is on average **`r fmt(mean(anom$mass_vs_2007_pct))`% higher** than in the same month of 2007. Over the same months the value in euros is only `r fmt(mean(anom$value_vs_2007_pct))`% higher. The product detail shows that this is a problem in the recorded weights, not an import boom:
+
+```{r}
+tab("anomaly_2008_evidence") |>
+  rename(`HS chapter` = product, Description = product_label, Month = period,
+         `Value (M EUR)` = value_meur, `Net mass (kt)` = qty_kt, `EUR per kg` = eur_per_kg) |>
+  kable()
+```
+
+Optical and measuring instruments do not suddenly weigh 75 times more for the same price. These seven months are set to missing and filled by seasonal interpolation (`forecast::na.interp`). Some chapters still show odd weights later in 2008 and in 2009. At the aggregate level that cannot be separated from the real collapse of trade, so it is left as it is.
+
+```{r}
+#| fig-cap: "Published data (grey) and the modelling series (black)."
+include_graphics(fig("fig01_series"))
+```
+
+## What drives the series
+
+```{r}
+#| fig-cap: "Seasonal profile, 2010-2025."
+include_graphics(fig("fig04_seasonality"))
+```
+
+Seasonality is strong and stable. **August** is about 10% below the annual average (industrial shutdowns), and **March and October** are the peaks.
+
+```{r}
+#| fig-cap: "Calendar effect: working days."
+include_graphics(fig("fig05_working_days"))
+```
+
+Part of what looks like noise is the calendar. After removing trend and seasonality with STL, each extra working day (Monday to Friday, excluding Spanish national holidays) adds about **`r fmt(wdl$estimate[2])` kt** (s.e. `r fmt(wdl$std_error[2])`). Working days are known in advance, so they can be used as a regressor without leaking future information.
+
+```{r}
+#| fig-cap: "STL decomposition of the development sample."
+include_graphics(fig("fig06_stl"))
+```
+
+## Models compared
+
+| Model | What it does |
+|---|---|
+| Seasonal naive | Next year's month = this year's same month. The benchmark. |
+| ETS | Exponential smoothing; error, trend and seasonal form chosen by AICc. |
+| SARIMA | Seasonal ARIMA with orders chosen by `auto.arima`. |
+| Regression + SARIMA errors | Linear regression on working days and a COVID-19 dummy (Apr-Jun 2020), with seasonal ARIMA errors. The dummy is 0 in every forecast: nobody can predict the next lockdown. |
+| Combination | Simple average of the ETS and regression forecasts (point forecasts only). |
+
+## Rolling-origin cross-validation
+
+Each model is re-estimated, including automatic order selection, at every month from December 2014 to September 2024. At each of these origins it forecasts the next 12 months, using only the data available at that point. That gives `r cv$n_forecasts[1] / 12` origins × 12 horizons = `r fmt(cv$n_forecasts[1])` forecasts per model. The last 12 months of data are not used here.
+
+```{r}
+cv |>
+  transmute(Model = model, `MAE (kt)` = fmt(MAE), `RMSE (kt)` = fmt(RMSE), `MAPE (%)` = fmt(MAPE, 2),
+            MASE = fmt(MASE, 3), `Bias (kt)` = fmt(bias), `80% PI coverage` = fmt(coverage80, 1),
+            `95% PI coverage` = fmt(coverage95, 1)) |>
+  kable(align = "lrrrrrrr")
+```
+
+*MASE scales the error by the in-sample error of the seasonal naive method. Bias is actual minus forecast. Coverage is the share of actual values inside the prediction interval.*
+
+```{r}
+#| fig-cap: "Error by forecast horizon."
+include_graphics(fig("fig07_cv_error_by_horizon"))
+```
+
+- **Working days do most of the work.** Plain SARIMA is no better than the seasonal naive beyond about seven months ahead. Adding working days and the COVID dummy (same ARIMA family) lowers the error at every horizon (Diebold-Mariano p = `r fmt(dm$p_value[dm$rival == "SARIMA" & dm$h == 12], 3)` at 12 months). The section *Which regressor does the work?* below separates the two.
+- **ETS is a strong, simple alternative.** It beats the seasonal naive at `r fmt(win$beats_snaive_pct[win$model == "ETS"])`% of origins; the regression model does so at `r fmt(win$beats_snaive_pct[win$model == best])`%.
+- **The combination** is the most accurate at 1-3 months and tied with the regression model overall.
+
+```{r}
+#| fig-cap: "When do the models struggle?"
+include_graphics(fig("fig08_cv_error_over_time"))
+```
+
+Every model breaks down when the lockdown falls inside the forecast window. The regression model recovers fastest once the lockdown is in its training data.
+
+```{r}
+#| fig-cap: "Prediction interval calibration."
+include_graphics(fig("fig09_interval_coverage"))
+```
+
+The intervals are reasonably honest. The regression model's intervals are slightly too wide (`r fmt(g(cv, best, "coverage80"), 1)`% coverage for a nominal 80%). For planning purposes that is safer than intervals that are too narrow.
+
+### Which regressor does the work?
+
+The selected model adds two regressors to SARIMA. Running a version with working days only through the same cross-validation separates their contributions:
+
+```{r}
+regs <- tab("cv_sensitivity_regressors")
+dmr  <- tab("cv_diebold_mariano_regressors")
+regs |> transmute(Model = model, `MAE (kt)` = fmt(MAE), `MAPE (%)` = fmt(MAPE, 2),
+                  MASE = fmt(MASE, 3), `MAE reduction vs SARIMA (%)` = fmt(mae_reduction_vs_sarima_pct, 1)) |>
+  kable(align = "lrrrr")
+```
+
+Working days alone cut the error by `r fmt(regs$mae_reduction_vs_sarima_pct[2], 1)`%. The gain is significant at 1, 6 and 12 months (Diebold-Mariano p ≤ `r fmt(max(dmr$p_value[dmr$compared_with == "SARIMA"]), 3)`). The COVID dummy takes the reduction to `r fmt(regs$mae_reduction_vs_sarima_pct[3], 1)`%, but that extra step is not significant (p = `r fmt(min(dmr$p_value[dmr$compared_with != "SARIMA"]), 2)` to `r fmt(max(dmr$p_value[dmr$compared_with != "SARIMA"]), 2)`). The calendar is what matters. The dummy is kept because it has the lowest cross-validated error and a clear interpretation, but its contribution is modest.
+
+### Is differencing justified?
+
+The selected model has a regular MA(1) coefficient of `r fmt(coefs$estimate[coefs$term == "ma1"], 3)`. A value that close to −1 usually suggests the differencing could be dropped. A version forced to `d = 0` was therefore run through the same cross-validation:
+
+```{r}
+sens |> transmute(Model = model, `MAE (kt)` = fmt(MAE), `MAPE (%)` = fmt(MAPE, 2),
+                  MASE = fmt(MASE, 3), `Bias (kt)` = fmt(bias)) |> kable()
+```
+
+Without differencing the model keeps pulling forecasts back to the long-run mean and under-forecasts by `r fmt(sens$bias[grepl("d = 0", sens$model)])` kt on average. The slowly moving level is real, so the differencing stays.
+
+## Hold-out test: October 2025 to September 2026
+
+```{r}
+#| fig-cap: "Forecasts made with data up to September 2025, compared with the actual values."
+include_graphics(fig("fig10_test_year"))
+```
+
+```{r}
+test |>
+  transmute(Model = model, `MAE (kt)` = fmt(MAE), `MAPE (%)` = fmt(MAPE, 2), MASE = fmt(MASE, 3),
+            `Bias (kt)` = fmt(bias), `80% PI coverage` = fmt(coverage80, 1),
+            `95% PI coverage` = fmt(coverage95, 1)) |>
+  kable(align = "lrrrrrr")
+```
+
+The top three models keep the same order as in cross-validation on the 12 unseen months. Every model **under-forecasts** the year: imports in 2026 grew faster than anything in the recent history suggested. Twelve months is a small test, so the coverage figures here are only indicative.
+
+## Diagnostics of the selected model
+
+```{r}
+spec |> kable(col.names = c("", ""))
+coefs |> transmute(Term = term, Estimate = fmt(estimate, 3), `Std. error` = fmt(std_error, 3),
+                   `p-value` = fmt(p_value, 3)) |> kable(align = "lrrr")
+```
+
+```{r}
+#| fig-cap: "Residual diagnostics on the development sample."
+include_graphics(fig("fig11_residual_diagnostics"))
+```
+
+- Each working day is worth **`r fmt(coefs$estimate[coefs$term == "working_days"])` kt** (s.e. `r fmt(coefs$std_error[coefs$term == "working_days"])`). The lockdown months were **`r fmt(-coefs$estimate[coefs$term == "covid"])` kt** below normal.
+- The Ljung-Box test still finds some autocorrelation (p = `r fmt(lb$p_value[1], 2)` at lag 12 and `r fmt(lb$p_value[2], 2)` at lag 24). The individual autocorrelations are small (largest absolute value `r fmt(max_acf, 2)`), so the effect on point forecasts is minor. It is one reason the intervals should be read as approximate.
+
+## Forecast: October 2026 to September 2027
+
+```{r}
+#| fig-cap: "12-month forecast with 80% and 95% prediction intervals."
+include_graphics(fig("fig12_final_forecast"))
+```
+
+```{r}
+fc |> transmute(Month = format(as.Date(date), "%b %Y"), `Working days` = working_days,
+                `Forecast (kt)` = fmt(forecast), `80% interval` = paste(fmt(lo80), "-", fmt(hi80)),
+                `95% interval` = paste(fmt(lo95), "-", fmt(hi95))) |>
+  kable(align = "lrrrr")
+```
+
+## Limitations and next steps
+
+- **Univariate information only.** An indicator of activity, such as industrial production, could anticipate turning points. It would have to be forecast too, which removes much of its value 12 months ahead.
+- **National holidays only.** Good Friday is counted; Holy Thursday, regional holidays and any Easter effect beyond the holiday itself are not modelled.
+- **Weights, not values.** Tonnes are dominated by bulk goods. A value series deflated by import prices would tell a different economic story.
+- **Data revisions.** Eurostat revises the latest months. A new download will not match this snapshot exactly.
+
+## Reproducibility
+
+```
+Rscript run_all.R
+```
+
+This runs the three analysis scripts and renders this report. Cross-validation takes around 10 minutes and is cached in `outputs/cache/`. Package versions are recorded in `outputs/session_info.txt`.

@@ -1,0 +1,4 @@
+item,value
+Model,"Regression with ARIMA(3,1,1)(2,0,0)[12] errors"
+AICc,4498.3
+Residual SD (kt),349.8

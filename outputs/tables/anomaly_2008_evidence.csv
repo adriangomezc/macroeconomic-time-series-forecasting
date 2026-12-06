@@ -1,0 +1,13 @@
+product,product_label,period,value_meur,qty_kt,eur_per_kg
+TOTAL,All products,2007-03,15121,6119,2.47
+TOTAL,All products,2008-03,13828,8662,1.6
+TOTAL,All products,2009-03,9999,5905,1.69
+90,"Optical, photographic, measuring and medical instruments",2007-03,373,6,62.17
+90,"Optical, photographic, measuring and medical instruments",2008-03,346,457,0.76
+90,"Optical, photographic, measuring and medical instruments",2009-03,323,6,53.83
+44,Wood and articles of wood,2007-03,149,36,4.14
+44,Wood and articles of wood,2008-03,122,441,0.28
+44,Wood and articles of wood,2009-03,70,201,0.35
+62,"Apparel and clothing accessories, not knitted",2007-03,215,21,10.24
+62,"Apparel and clothing accessories, not knitted",2008-03,214,379,0.56
+62,"Apparel and clothing accessories, not knitted",2009-03,180,192,0.94

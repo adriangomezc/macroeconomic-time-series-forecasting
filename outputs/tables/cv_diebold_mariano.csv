@@ -1,0 +1,13 @@
+best,rival,h,dm_statistic,p_value
+Regression + SARIMA errors,Seasonal naive,1,5.196,0
+Regression + SARIMA errors,Seasonal naive,6,2.617,0.005
+Regression + SARIMA errors,Seasonal naive,12,2.459,0.008
+Regression + SARIMA errors,ETS,1,0.615,0.27
+Regression + SARIMA errors,ETS,6,1.222,0.112
+Regression + SARIMA errors,ETS,12,1.308,0.097
+Regression + SARIMA errors,SARIMA,1,3.194,0.001
+Regression + SARIMA errors,SARIMA,6,2.337,0.011
+Regression + SARIMA errors,SARIMA,12,2.385,0.009
+Regression + SARIMA errors,Combination (ETS + Reg-SARIMA),1,-1.451,0.925
+Regression + SARIMA errors,Combination (ETS + Reg-SARIMA),6,0.565,0.287
+Regression + SARIMA errors,Combination (ETS + Reg-SARIMA),12,0.174,0.431

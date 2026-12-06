@@ -1,0 +1,24 @@
+# R
+.Rhistory
+.Rapp.history
+.RData
+.RDataTmp
+.Ruserdata
+.Renviron
+.Rproj.user/
+
+# Quarto / knitr
+/.quarto/
+report/.quarto/
+report/*_files/
+*_cache/
+*.utf8.md
+*.knit.md
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# RStudio project file (kept locally, not versioned)
+*.Rproj

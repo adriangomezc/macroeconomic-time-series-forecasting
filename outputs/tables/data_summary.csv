@@ -1,0 +1,10 @@
+item,value
+First month,2000-01
+Last month,2026-09
+Months,321
+Mean (kt),6040
+SD (kt),671
+Min (kt),4176
+Max (kt),7621
+Eurostat dataset,DS-045409 (Comext)
+Snapshot downloaded,2026-12-06 (Eurostat update of 2026-11-13)

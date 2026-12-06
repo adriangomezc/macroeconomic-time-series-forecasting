@@ -1,0 +1,5 @@
+model,origins,beats_snaive_pct
+ETS,118,72.9
+SARIMA,118,65.3
+Regression + SARIMA errors,118,85.6
+Combination (ETS + Reg-SARIMA),118,81.4

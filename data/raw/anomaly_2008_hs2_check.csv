@@ -1,0 +1,45 @@
+product,product_label,period,value_meur,qty_kt
+TOTAL,All products,2007-03,15121,6119
+TOTAL,All products,2007-12,13004,5300
+TOTAL,All products,2008-01,13710,8149
+TOTAL,All products,2008-03,13828,8662
+TOTAL,All products,2008-05,13996,8277
+TOTAL,All products,2008-06,13527,7060
+TOTAL,All products,2008-07,13432,7595
+TOTAL,All products,2008-08,9268,5646
+TOTAL,All products,2008-09,13044,6251
+TOTAL,All products,2008-10,14304,6600
+TOTAL,All products,2009-03,9999,5905
+90,"Optical, photographic, measuring and medical instruments",2007-03,373,6
+90,"Optical, photographic, measuring and medical instruments",2007-12,321,6
+90,"Optical, photographic, measuring and medical instruments",2008-01,319,277
+90,"Optical, photographic, measuring and medical instruments",2008-03,346,457
+90,"Optical, photographic, measuring and medical instruments",2008-05,340,98
+90,"Optical, photographic, measuring and medical instruments",2008-06,347,367
+90,"Optical, photographic, measuring and medical instruments",2008-07,331,186
+90,"Optical, photographic, measuring and medical instruments",2008-08,216,4
+90,"Optical, photographic, measuring and medical instruments",2008-09,308,6
+90,"Optical, photographic, measuring and medical instruments",2008-10,328,188
+90,"Optical, photographic, measuring and medical instruments",2009-03,323,6
+44,Wood and articles of wood,2007-03,149,36
+44,Wood and articles of wood,2007-12,118,36
+44,Wood and articles of wood,2008-01,121,446
+44,Wood and articles of wood,2008-03,122,441
+44,Wood and articles of wood,2008-05,124,489
+44,Wood and articles of wood,2008-06,109,373
+44,Wood and articles of wood,2008-07,112,384
+44,Wood and articles of wood,2008-08,59,227
+44,Wood and articles of wood,2008-09,95,287
+44,Wood and articles of wood,2008-10,94,421
+44,Wood and articles of wood,2009-03,70,201
+62,"Apparel and clothing accessories, not knitted",2007-03,215,21
+62,"Apparel and clothing accessories, not knitted",2007-12,143,1
+62,"Apparel and clothing accessories, not knitted",2008-01,206,132
+62,"Apparel and clothing accessories, not knitted",2008-03,214,379
+62,"Apparel and clothing accessories, not knitted",2008-05,154,5
+62,"Apparel and clothing accessories, not knitted",2008-06,141,4
+62,"Apparel and clothing accessories, not knitted",2008-07,181,129
+62,"Apparel and clothing accessories, not knitted",2008-08,179,129
+62,"Apparel and clothing accessories, not knitted",2008-09,195,6
+62,"Apparel and clothing accessories, not knitted",2008-10,339,68
+62,"Apparel and clothing accessories, not knitted",2009-03,180,192

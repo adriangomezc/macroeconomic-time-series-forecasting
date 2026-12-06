@@ -1,0 +1,7 @@
+model,compared_with,h,dm_statistic,p_value
+"Reg-SARIMA, working days only (sensitivity)",SARIMA,1,4.12,0
+Regression + SARIMA errors,"Reg-SARIMA, working days only (sensitivity)",1,-0.924,0.821
+"Reg-SARIMA, working days only (sensitivity)",SARIMA,6,2.528,0.006
+Regression + SARIMA errors,"Reg-SARIMA, working days only (sensitivity)",6,1.225,0.112
+"Reg-SARIMA, working days only (sensitivity)",SARIMA,12,3.974,0
+Regression + SARIMA errors,"Reg-SARIMA, working days only (sensitivity)",12,1.049,0.148
